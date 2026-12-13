@@ -7,7 +7,7 @@ export let currentFilter = 'all';
 export let currentSearch = '';
 
 // Debounced search para optimizar búsqueda en tiempo real
-const debouncedSearch = debounce((value) => {
+export const debouncedSearch = debounce((value) => {
     currentSearch = value;
     filterTemplates();
 }, 300);

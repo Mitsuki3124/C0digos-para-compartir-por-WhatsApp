@@ -195,7 +195,7 @@ export const SafeStorage = {
 // FUNCIÓN DEBOUNCE PARA OPTIMIZAR BÚSQUEDA
 export function debounce(func, wait) {
     let timeout;
-    return function executedFunction(...args) {
+    const debounced = function executedFunction(...args) {
         const later = () => {
             clearTimeout(timeout);
             func(...args);
@@ -203,5 +203,7 @@ export function debounce(func, wait) {
         clearTimeout(timeout);
         timeout = setTimeout(later, wait);
     };
+    debounced.cancel = () => clearTimeout(timeout);
+    return debounced;
 }
 

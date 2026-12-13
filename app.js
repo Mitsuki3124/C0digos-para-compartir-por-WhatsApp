@@ -1,7 +1,7 @@
 ﻿import { ToastSystem, SafeStorage } from './utils.js';
 import { DOM } from './dom.js';
 import { FavoritesManager } from './favorites.js';
-import { updateTotalCount, filterTemplates, currentSearch, currentFilter, setCurrentSearch, setCurrentFilter } from './search.js';
+import { updateTotalCount, filterTemplates, currentSearch, currentFilter, setCurrentSearch, setCurrentFilter, debouncedSearch } from './search.js';
 import { ModalManager, loadWallpapers } from './share.js';
 import { LazyLoader, loadTheme, applyTheme, crearCoposNieve, crearCorazonesFlotantes, closeMenu, openMenu } from './theme.js';
 
@@ -212,6 +212,7 @@ function initSearchSystem() {
         // Limpiar búsqueda con Escape
         DOM.searchInput.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
+                debouncedSearch.cancel();
                 e.target.value = '';
                 setCurrentSearch('');
                 filterTemplates();

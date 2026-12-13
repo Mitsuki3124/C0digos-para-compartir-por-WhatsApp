@@ -1,8 +1,8 @@
 // Service Worker: Caching strategy for third-party resources
 // Cache terceros (Google Ads, Cloudflare Analytics) con TTL de 14 días
 
-const CACHE_NAME = 'c0digos-v7';
-const THIRD_PARTY_CACHE = 'third-party-v1';
+const CACHE_NAME = 'c0digos-v8';
+const THIRD_PARTY_CACHE = 'third-party-v2';
 const CACHE_DURATION = 14 * 24 * 60 * 60 * 1000; // 14 días en ms
 
 const CACHE_URLS = [
@@ -66,25 +66,29 @@ self.addEventListener('fetch', (event) => {
           // Si no está en caché o expiró, hacer fetch
           return fetch(request)
             .then((networkResponse) => {
-              // Clonar y agregar timestamp.
-              if (networkResponse && (networkResponse.status === 200 || networkResponse.type === 'opaque')) {
-                const responseClone = networkResponse.clone();
-                const headers = new Headers();
+              // Solo cachear respuestas 200 legibles. Las opacas (status 0) no se
+              // reconstruyen: new Response() lanza RangeError con status 0.
+              if (networkResponse && networkResponse.status === 200) {
+                const headers = new Headers(networkResponse.headers);
                 headers.set('x-cache-time', Date.now().toString());
 
-                const cachedResponse = new Response(responseClone.body, {
-                  status: responseClone.status,
-                  statusText: responseClone.statusText,
-                  headers: headers
-                });
-
-                cache.put(request, cachedResponse);
+                networkResponse.clone().arrayBuffer().then((buffer) => {
+                  const cachedResponse = new Response(buffer, {
+                    status: 200,
+                    statusText: networkResponse.statusText,
+                    headers: headers
+                  });
+                  return cache.put(request, cachedResponse);
+                }).catch(() => {});
               }
               return networkResponse;
             })
             .catch(() => {
-              // Si falla: devolver del caché aunque esté expirado
-              return cache.match(request) || new Response('Service unavailable', { status: 503 });
+              // Si falla la red: devolver la copia en caché (aunque haya expirado)
+              // o un 503 real. cache.match() es una promesa, así que hay que esperarla.
+              return cache.match(request).then((cached) => {
+                return cached || new Response('Service unavailable', { status: 503 });
+              });
             });
         });
       })
@@ -108,7 +112,9 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(() => {
-        return caches.match(request) || new Response('Offline', { status: 503 });
+        return caches.match(request).then((cached) => {
+          return cached || new Response('Offline', { status: 503 });
+        });
       })
   );
 });
