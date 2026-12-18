@@ -94,6 +94,24 @@ const ARD_PATHS = {
   '/ai-catalog.json': 'application/ai-catalog+json; charset=utf-8'
 };
 
+// Cabeceras de seguridad: una sola fuente, aplicada a TODAS las respuestas del Worker.
+// COEP (require-corp) no se envia: el sitio no usa aislamiento de origen cruzado y bloquearia AdSense.
+const SECURITY_HEADERS = {
+  'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), fullscreen=(self)',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Resource-Policy': 'cross-origin'
+};
+
+function withSecurityHeaders(response) {
+  const headers = new Headers(response.headers);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) headers.set(k, v);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -106,7 +124,7 @@ export default {
 
     // Catalogo ARD: respuesta JSON propia (con CORS abierto para registros y agentes)
     const ardType = ARD_PATHS[url.pathname];
-    if (ardType) return ardResponse(request, ardType);
+    if (ardType) return withSecurityHeaders(ardResponse(request, ardType));
 
     // Pasar la petición a los archivos estáticos de Pages
     const response = await env.ASSETS.fetch(request);
@@ -114,7 +132,7 @@ export default {
     // Solo reescribir documentos HTML completos (200). 304/404/etc. pasan tal cual.
     const contentType = response.headers.get('content-type') || '';
     if (response.status !== 200 || !contentType.includes('text/html')) {
-      return response;
+      return withSecurityHeaders(response);
     }
 
     // Nonces únicos por petición
@@ -133,7 +151,7 @@ export default {
     // con nonce, como AdSense o Cloudflare Insights, quedan permitidos).
     const cspHeader = `
       default-src 'self';
-      script-src 'nonce-${nonce1}' 'nonce-${nonce2}' 'nonce-${nonce4}' 'strict-dynamic' 'unsafe-inline' https://cdn.jsdelivr.net https://pagead2.googlesyndication.com https://static.cloudflareinsights.com;
+      script-src 'nonce-${nonce1}' 'nonce-${nonce2}' 'nonce-${nonce4}' 'strict-dynamic' https://pagead2.googlesyndication.com https://static.cloudflareinsights.com;
       style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
       img-src 'self' data: https: blob:;
       font-src 'self' data: https://fonts.gstatic.com;
@@ -165,14 +183,7 @@ export default {
     }
     // Descubrimiento ARD por cabecera HTTP
     headers.append('Link', '</ard.json>; rel="ard"; type="application/json"');
-    headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
-    headers.set('X-Content-Type-Options', 'nosniff');
-    headers.set('X-Frame-Options', 'DENY');
-    headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-    headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), fullscreen=(self)');
-    headers.set('Cross-Origin-Opener-Policy', 'same-origin');
-    headers.set('Cross-Origin-Embedder-Policy', 'require-corp');
-    headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    for (const [k, v] of Object.entries(SECURITY_HEADERS)) headers.set(k, v);
 
     return new Response(html, { status: response.status, statusText: response.statusText, headers });
   }

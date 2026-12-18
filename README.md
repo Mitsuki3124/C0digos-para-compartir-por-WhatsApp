@@ -1,16 +1,67 @@
-# C0digos-para-compartir-por-WhatsApp
-## Notas de optimización
-- `dev/share.source.js` es el código legible de `share.js` (el de la raíz está minificado).
-- `_worker.js` (Cloudflare Pages, modo avanzado) añade la CSP con nonces y los headers de seguridad. En Pages el Worker **debe** llamarse `_worker.js` y estar en la raíz; un `src/index.js` no se ejecuta.
-- Todo `<script>` ejecutable de `index.html` debe llevar el marcador `_nonce="1"`, `"2"` o `"4"`; el Worker lo convierte en un nonce real. Sin marcador, la CSP lo bloquea.
-- La fuente Noto Color Emoji (emojis estilo Android) solo se descarga en PC, después de la carga.
+# Códigos HTML de Amor para WhatsApp
 
-## Catálogo para agentes de IA (ARD)
-- **Fuente única:** `ai-catalog.json`. No edites las copias a mano.
-- Tras editarlo corre `npm run sync:ard`: valida el esquema ARD y sincroniza `.well-known/ard.json`, `ard.json`, `.well-known/ai-catalog.json` y la copia embebida en `_worker.js`. `npm run check:ard` solo verifica (lo usa el workflow).
-- El Worker sirve el catálogo como JSON en las 4 rutas (con CORS abierto), así nunca se devuelve el `index.html` por error. Se anuncia con `<link rel="ard">` y la cabecera `Link`.
-- `404.html` existe para que un archivo faltante dé 404 real y no el `index.html` (fallback SPA de Pages).
+Sitio estático con plantillas HTML románticas y mensajes animados para compartir por WhatsApp.
+No tiene backend ni base de datos: todo el contenido son archivos estáticos.
 
-## Trusted Types
-- `_worker.js` envía `require-trusted-types-for 'script'` en el header `Content-Security-Policy` (`ENFORCE_TRUSTED_TYPES = true`).
-- No uses `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` ni `eval`: usa `textContent`, `replaceChildren()` o DOM. Toda URL de script nueva debe pasar por `window.trustedScriptURL(...)` y agregarse a su lista `allowed` en `index.html`.
+## Despliegues
+
+- **Cloudflare Pages** (principal): https://c0digos-para-compartir-por-whatsapp.pages.dev/
+  Usa `_worker.js`, que envía las cabeceras de seguridad, la CSP y el catálogo para agentes.
+- **GitHub Pages** (respaldo): el workflow `.github/workflows/main.yml` verifica y publica el sitio.
+  No hay Worker allí, así que no se aplican cabeceras HTTP propias. Los enlaces canónicos y de
+  vista previa apuntan al dominio de Cloudflare.
+
+## Estructura
+
+| Archivo / carpeta | Qué es |
+|---|---|
+| `index.html` | Página principal: plantillas, galería de fondos y modales legales. El CSS está incrustado entre los marcadores `CSS:BEGIN` / `CSS:END`. |
+| `styles.css` | Fuente del CSS. Se edita aquí y luego se sincroniza con `npm run build`. |
+| `app.js`, `search.js`, `favorites.js`, `theme.js`, `utils.js`, `dom.js` | Lógica en módulos ES. |
+| `share.js` | Versión minificada de la galería de fondos. |
+| `dev/share.source.js` | Versión legible de `share.js` (no se publica). Hay que mantenerla igual a mano. |
+| `sw.js` | Service Worker: caché de recursos de terceros. |
+| `_worker.js` | Worker de Cloudflare: CSP con nonces, Trusted Types, cabeceras y catálogo ARD. |
+| `_headers` | Caché y CORS para los archivos estáticos. |
+| `ai-catalog.json` | Fuente del catálogo para agentes de IA. El Worker lo sirve en 4 rutas. |
+| `site.config.json` | Dominio del sitio (`siteHost`). Única fuente para el dominio. |
+| `wallpapers/` | Fondos `fondo1.webp` … `fondoN.webp`, numerados sin huecos. |
+| `scripts/` | `sync-content.mjs`, `sync-ard.mjs` y `sync-css.mjs`. |
+
+## Comandos
+
+Requiere Node.js 18 o superior.
+
+- `npm run build`: sincroniza contenido (dominio, conteos, sitemap), catálogo ARD y CSS.
+- `npm run check`: hace lo mismo sin escribir y falla si algo está desincronizado. El workflow lo usa.
+- `npm run dev`: servidor local con Wrangler (incluye el Worker).
+- `npm run deploy`: despliega a Cloudflare Pages.
+
+## Tareas habituales
+
+- **Añadir una plantilla**: agrega una `<div class="code-card">` en `index.html` con su título dentro
+  de un encabezado, y luego ejecuta `npm run build`. El conteo de plantillas, el JSON-LD y las
+  vistas previas se actualizan solos.
+- **Añadir un fondo**: copia `wallpapers/fondoN.webp` con el siguiente número y ejecuta `npm run build`.
+  Se actualizan `TOTAL_FONDOS` y el sitemap.
+- **Cambiar de dominio**: edita `siteHost` en `site.config.json` y ejecuta `npm run build`.
+- **Cambiar el CSS**: edita `styles.css` y ejecuta `npm run build`.
+
+## Reglas de código
+
+- Todo `<script>` ejecutable de `index.html` debe llevar `_nonce="1"`, `"2"` o `"4"`. El Worker lo
+  convierte en un nonce real. Sin ese marcador, la CSP lo bloquea.
+- No uses atributos `on…=` (como `onclick`) en el HTML.
+- No uses `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` ni `eval`. Usa
+  `textContent`, `replaceChildren()` o el DOM.
+- Toda URL de script nueva debe pasar por `window.trustedScriptURL(...)` y añadirse a su lista
+  `allowed` en `index.html`.
+
+## Seguridad
+
+Ver [SECURITY.md](SECURITY.md) para la política de reporte y lo que el sitio guarda y carga.
+
+## Licencia
+
+MIT, según el campo `license` de `package.json`. El repositorio todavía no incluye un archivo `LICENSE`;
+conviene añadirlo para que la licencia sea explícita.

@@ -6,9 +6,12 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "node scripts/sync-ard.mjs && node scripts/sync-css.mjs",
+    "build": "node scripts/sync-content.mjs && node scripts/sync-ard.mjs && node scripts/sync-css.mjs",
+    "check": "node scripts/sync-content.mjs --check && node scripts/sync-ard.mjs --check && node scripts/sync-css.mjs --check",
     "dev": "wrangler pages dev",
     "deploy": "wrangler pages deploy .",
+    "sync:content": "node scripts/sync-content.mjs",
+    "check:content": "node scripts/sync-content.mjs --check",
     "sync:ard": "node scripts/sync-ard.mjs",
     "check:ard": "node scripts/sync-ard.mjs --check",
     "sync:css": "node scripts/sync-css.mjs",
