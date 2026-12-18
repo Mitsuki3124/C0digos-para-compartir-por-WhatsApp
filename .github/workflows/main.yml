@@ -1,0 +1,61 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ---------- Catalogo ARD y CSS: validar y sincronizar ----------
+      - name: Validar y sincronizar catalogo ARD y CSS
+        run: |
+          node scripts/sync-ard.mjs
+          node scripts/sync-ard.mjs --check
+          node scripts/sync-css.mjs
+          node scripts/sync-css.mjs --check
+
+      # ---------- Armar el sitio (sin fuentes de build ni config de Cloudflare) ----------
+      - name: Ensamblar _site
+        run: |
+          mkdir _site
+          rsync -a \
+            --exclude='.git' --exclude='.github' --exclude='node_modules' \
+            --exclude='_site' --exclude='dev' --exclude='scripts' \
+            --exclude='package.json' --exclude='wrangler.toml' \
+            ./ _site/
+          # Sin esto, GitHub Pages pasa por Jekyll y ignora carpetas como .well-known
+          touch _site/.nojekyll
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
