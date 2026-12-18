@@ -22,11 +22,10 @@ jobs:
         uses: actions/checkout@v4
 
       # ---------- Catalogo ARD y CSS: validar y sincronizar ----------
-      - name: Validar y sincronizar catalogo ARD y CSS
+      - name: Verificar contenido, catalogo ARD y CSS
         run: |
-          node scripts/sync-ard.mjs
+          node scripts/sync-content.mjs --check
           node scripts/sync-ard.mjs --check
-          node scripts/sync-css.mjs
           node scripts/sync-css.mjs --check
 
       # ---------- Armar el sitio (sin fuentes de build ni config de Cloudflare) ----------
