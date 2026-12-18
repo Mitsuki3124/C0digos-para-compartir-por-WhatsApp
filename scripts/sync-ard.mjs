@@ -1,9 +1,6 @@
 #!/usr/bin/env node
 // Fuente unica de verdad: ai-catalog.json (raiz).
 // Este script lo valida contra las reglas ARD y lo sincroniza en:
-//   - .well-known/ard.json          (ruta primaria ARD)
-//   - ard.json                      (alias sin carpeta oculta; funciona en cualquier hosting)
-//   - .well-known/ai-catalog.json   (ruta legacy)
 //   - _worker.js                    (copia embebida entre marcadores ARD-CATALOG)
 // Uso:  node scripts/sync-ard.mjs           -> valida y escribe
 //       node scripts/sync-ard.mjs --check   -> solo verifica (falla si algo esta desincronizado)
@@ -45,7 +42,7 @@ if (errors.length) fail('Catalogo invalido:\n - ' + errors.join('\n - '));
 
 // ---------- Sincronizacion ----------
 const pretty = JSON.stringify(catalog, null, 2) + '\n';
-const targets = ['ai-catalog.json', '.well-known/ard.json', 'ard.json', '.well-known/ai-catalog.json'];
+const targets = ['ai-catalog.json'];
 const stale = [];
 
 for (const t of targets) {
