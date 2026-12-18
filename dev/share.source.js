@@ -1,4 +1,4 @@
-import { ToastSystem } from './utils.js';
+﻿import { ToastSystem } from './utils.js';
 import { LazyLoader } from './theme.js';
 
 // SISTEMA DE GESTIÓN DE MODALES OPTIMIZADO
